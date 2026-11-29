@@ -1,394 +1,382 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ghép Ảnh</title>
-  <style>
-    :root {
-      --bg: #f4f4f7;
-      --panel: #ffffff;
-      --panel2: #ececf1;
-      --text: #17161b;
-      --muted: #6b6975;
-      --accent: #3a5fd9;
-      --accent-text: #ffffff;
-      --border: rgba(0, 0, 0, 0.12);
-      color-scheme: light;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    .app {
-      max-width: 1180px;
-      margin: auto;
-      padding: 28px 20px 48px;
-    }
-    h1 { margin: 0; font-size: 1.45rem; }
-    .sub { margin: 4px 0 20px; color: var(--muted); }
-    .layout { display: flex; gap: 20px; align-items: flex-start; }
-    .panel {
-      flex: 0 0 300px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      padding: 18px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--panel);
-    }
-    .field { display: flex; flex-direction: column; gap: 8px; }
-    .field label { font-size: 0.85rem; font-weight: 600; }
-    .hint { color: var(--muted); font-size: 0.78rem; }
-    .upload {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px;
-      border: 1.5px dashed var(--border);
-      border-radius: 10px;
-      background: var(--panel2);
-      cursor: pointer;
-    }
-    .upload input { display: none; }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--muted);
-    }
-    .upload.has-image .dot { background: #38c172; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
-    .btns { display: flex; gap: 10px; }
-    button {
-      flex: 1;
-      padding: 10px 14px;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      background: var(--panel2);
-      color: var(--text);
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button:focus-visible, .upload:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .stage {
-      flex: 1;
-      min-width: 0;
-      min-height: 320px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--panel);
-    }
-    canvas {
-      max-width: 100%;
-      max-height: 70vh;
-      width: auto;
-      height: auto;
-      border-radius: 8px;
-      touch-action: none;
-      background: repeating-conic-gradient(var(--panel2) 0% 25%, transparent 0% 50%) 50% / 20px 20px;
-    }
-    footer { margin-top: 20px; color: var(--muted); text-align: center; font-size: 0.78rem; }
-    @media (max-width: 820px) {
-      .layout { flex-direction: column-reverse; }
-      .panel { width: 100%; flex: none; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ghép Ảnh</title>
+<style>
+  :root{
+    --bg:#f4f4f7; --panel:#ffffff; --panel2:#ececf1; --text:#17161b; --muted:#6b6975;
+    --accent:#3a5fd9; --accent-text:#ffffff; --border:rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+  .app{max-width:1280px;margin:auto;padding:28px 20px 48px;}
+  h1{margin:0;font-size:1.45rem;}
+  .sub{margin:4px 0 20px;color:var(--muted);}
+  .layout{display:flex;gap:20px;align-items:flex-start;}
+  @media (max-width:860px){.layout{flex-direction:column-reverse;}}
+
+  .panel{flex:0 0 320px;display:flex;flex-direction:column;gap:16px;padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--panel);}
+  @media (max-width:860px){.panel{width:100%;flex:none;}}
+
+  .field{display:flex;flex-direction:column;gap:8px;}
+  .field label{font-size:.85rem;font-weight:600;}
+  .hint{color:var(--muted);font-size:.78rem;}
+
+  .upload{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:1.5px dashed var(--border);border-radius:10px;background:var(--panel2);cursor:pointer;font-size:.88rem;font-weight:600;text-align:center;}
+  .upload input{display:none;}
+  .upload:focus-within{outline:2px solid var(--accent);outline-offset:2px;}
+
+  .layers{display:flex;flex-wrap:wrap;gap:8px;}
+  .layer-thumb{position:relative;width:52px;height:52px;border-radius:8px;overflow:hidden;border:2px solid transparent;cursor:pointer;background:var(--panel2);}
+  .layer-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .layer-thumb.selected{border-color:var(--accent);}
+  .empty-hint{color:var(--muted);font-size:.8rem;}
+
+  input[type="range"]{width:100%;accent-color:var(--accent);}
+  .btns{display:flex;gap:10px;}
+  button{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);color:var(--text);font:inherit;font-weight:600;cursor:pointer;font-size:.85rem;}
+  button.primary{background:var(--accent);color:var(--accent-text);border-color:transparent;}
+  button.danger{color:#c0392b;}
+  button:disabled{opacity:.45;cursor:not-allowed;}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  .cmd-row{display:flex;gap:8px;}
+  .cmd-row input[type="text"]{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;font-size:.85rem;min-width:0;}
+  .cmd-feedback{font-size:.78rem;color:var(--muted);min-height:16px;}
+
+  .stage{flex:1;min-width:0;min-height:360px;display:flex;align-items:center;justify-content:center;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel);}
+  canvas{max-width:100%;max-height:72vh;width:auto;height:auto;border-radius:8px;touch-action:none;background:repeating-conic-gradient(var(--panel2) 0% 25%, transparent 0% 50%) 50% / 20px 20px;}
+
+  footer{margin-top:20px;color:var(--muted);text-align:center;font-size:.78rem;}
+</style>
 </head>
 <body>
-  <main class="app">
-    <h1>Ghép ảnh</h1>
-    <p class="sub">Tải ảnh nền và ảnh đầu, kéo để đặt vị trí, chỉnh kích cỡ và góc xoay.</p>
+<main class="app">
+  <h1>Ghép ảnh</h1>
+  <p class="sub">Tải nhiều ảnh, chọn ảnh cần chỉnh trong danh sách hoặc bấm thẳng vào ảnh trên khung, rồi kéo / chỉnh / gõ lệnh.</p>
 
-    <div class="layout">
-      <aside class="panel">
-        <div class="field">
-          <label>Ảnh nền</label>
-          <label class="upload" id="bgUpload">
-            <span class="dot"></span>
-            <span id="bgLabel">Chọn ảnh nền</span>
-            <input type="file" accept="image/*" id="bgInput">
-          </label>
+  <div class="layout">
+    <aside class="panel">
+      <div class="field">
+        <label class="upload" id="addUpload">
+          + Thêm ảnh (chọn được nhiều ảnh)
+          <input type="file" accept="image/*" id="addInput" multiple>
+        </label>
+      </div>
+
+      <div class="field">
+        <label>Danh sách ảnh</label>
+        <div class="layers" id="layersList">
+          <span class="empty-hint" id="emptyHint">Chưa có ảnh nào</span>
         </div>
+        <span class="hint">Bấm vào 1 ảnh trong danh sách, hoặc bấm thẳng lên ảnh trên khung, để chọn ảnh đó ra chỉnh.</span>
+      </div>
 
-        <div class="field">
-          <label>Ảnh đầu để ghép</label>
-          <label class="upload" id="headUpload">
-            <span class="dot"></span>
-            <span id="headLabel">Chọn ảnh đầu</span>
-            <input type="file" accept="image/*" id="headInput">
-          </label>
-          <span class="hint">Kéo trực tiếp trên ảnh nền để di chuyển ảnh đầu.</span>
+      <div class="field">
+        <label>Kích cỡ</label>
+        <input type="range" id="scaleRange" min="10" max="500" value="100" disabled>
+      </div>
+      <div class="field">
+        <label>Góc xoay</label>
+        <input type="range" id="rotRange" min="-180" max="180" value="0" disabled>
+      </div>
+      <div class="field">
+        <label>Độ trong suốt</label>
+        <input type="range" id="opRange" min="10" max="100" value="100" disabled>
+      </div>
+
+      <div class="btns">
+        <button type="button" id="flipBtn" disabled>Lật</button>
+        <button type="button" id="frontBtn" disabled>Lên trên cùng</button>
+        <button type="button" class="danger" id="deleteBtn" disabled>Xóa ảnh</button>
+      </div>
+
+      <div class="field">
+        <label>Gõ lệnh chỉnh sửa</label>
+        <div class="cmd-row">
+          <input type="text" id="cmdInput" placeholder='vd: "phóng to", "xoay phải 30 độ", "lật"'>
+          <button type="button" id="cmdBtn" style="flex:0 0 auto;">Áp dụng</button>
         </div>
+        <span class="cmd-feedback" id="cmdFeedback"></span>
+      </div>
 
-        <div class="field">
-          <label for="scaleRange">Kích cỡ</label>
-          <input type="range" id="scaleRange" min="10" max="300" value="100">
-        </div>
+      <button type="button" class="primary" id="downloadBtn" disabled>Tải ảnh xuống</button>
+    </aside>
 
-        <div class="field">
-          <label for="rotRange">Góc xoay</label>
-          <input type="range" id="rotRange" min="-180" max="180" value="0">
-        </div>
+    <section class="stage">
+      <canvas id="canvas" width="900" height="900"></canvas>
+    </section>
+  </div>
 
-        <div class="field">
-          <label for="opRange">Độ trong suốt</label>
-          <input type="range" id="opRange" min="20" max="100" value="100">
-        </div>
+  <footer>Ảnh được xử lý ngay trên trình duyệt, không tải lên máy chủ nào. Ô "gõ lệnh" là bộ dịch lệnh đơn giản, không phải AI tạo sinh thật.</footer>
+</main>
 
-        <div class="btns">
-          <button type="button" id="flipBtn">Lật ảnh</button>
-          <button type="button" id="resetBtn">Đặt lại</button>
-        </div>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const addInput = document.getElementById('addInput');
+const layersList = document.getElementById('layersList');
+const emptyHint = document.getElementById('emptyHint');
+const scaleRange = document.getElementById('scaleRange');
+const rotRange = document.getElementById('rotRange');
+const opRange = document.getElementById('opRange');
+const flipBtn = document.getElementById('flipBtn');
+const frontBtn = document.getElementById('frontBtn');
+const deleteBtn = document.getElementById('deleteBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const cmdInput = document.getElementById('cmdInput');
+const cmdBtn = document.getElementById('cmdBtn');
+const cmdFeedback = document.getElementById('cmdFeedback');
 
-        <button type="button" class="primary" id="downloadBtn" disabled>Tải ảnh xuống</button>
-      </aside>
+let layers = [];
+let selectedId = null;
+let dragging = false;
+let dragOffset = {x:0,y:0};
+let nextId = 1;
 
-      <section class="stage">
-        <canvas id="canvas" width="800" height="800"></canvas>
-      </section>
-    </div>
-
-    <footer>Ảnh được xử lý ngay trên trình duyệt, không được tải lên máy chủ.</footer>
-  </main>
-
-  <script>
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-
-    const bgInput = document.getElementById('bgInput');
-    const headInput = document.getElementById('headInput');
-    const bgUpload = document.getElementById('bgUpload');
-    const headUpload = document.getElementById('headUpload');
-    const bgLabel = document.getElementById('bgLabel');
-    const headLabel = document.getElementById('headLabel');
-
-    const scaleRange = document.getElementById('scaleRange');
-    const rotRange = document.getElementById('rotRange');
-    const opRange = document.getElementById('opRange');
-    const flipBtn = document.getElementById('flipBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const downloadBtn = document.getElementById('downloadBtn');
-
-    let bgImg = null;
-    let headImg = null;
-    let dragging = false;
-
-    const head = {
-      x: 0.5,
-      y: 0.45,
-      scale: 1,
-      rot: 0,
-      flip: 1,
-      opacity: 1
+function loadImageFromFile(file){
+  return new Promise((resolve,reject)=>{
+    if(!file || !file.type.startsWith('image/')){reject(new Error('File không phải ảnh'));return;}
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve({img, dataURL: reader.result});
+      img.onerror = () => reject(new Error('Không đọc được ảnh'));
+      img.src = reader.result;
     };
+    reader.onerror = () => reject(new Error('Không đọc được file'));
+    reader.readAsDataURL(file);
+  });
+}
 
-    const dragOffset = { x: 0, y: 0 };
+function fitCanvasToFirstImage(img){
+  const maxSide = 1400;
+  let w = img.naturalWidth, h = img.naturalHeight;
+  if (Math.max(w,h) > maxSide){
+    const r = maxSide/Math.max(w,h);
+    w = Math.round(w*r); h = Math.round(h*r);
+  }
+  canvas.width = w; canvas.height = h;
+}
 
-    function loadImage(file) {
-      return new Promise((resolve, reject) => {
-        if (!file || !file.type.startsWith('image/')) {
-          reject(new Error('File không phải ảnh'));
-          return;
-        }
-
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-
-        img.onload = () => {
-          URL.revokeObjectURL(url);
-          resolve(img);
-        };
-
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          reject(new Error('Không thể đọc ảnh'));
-        };
-
-        img.src = url;
-      });
-    }
-
-    function fitCanvasToBackground() {
-      const maxSide = 1400;
-      let width = bgImg.naturalWidth;
-      let height = bgImg.naturalHeight;
-
-      if (Math.max(width, height) > maxSide) {
-        const ratio = maxSide / Math.max(width, height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-
-      canvas.width = width;
-      canvas.height = height;
-    }
-
-    function render() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (!bgImg) {
-        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--panel2').trim();
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
-        ctx.font = '20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Chọn ảnh nền để bắt đầu', canvas.width / 2, canvas.height / 2);
-      } else {
-        ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
-      }
-
-      if (headImg) {
-        const baseWidth = canvas.width * 0.32;
-        const ratio = headImg.naturalHeight / headImg.naturalWidth;
-        const width = baseWidth * head.scale;
-        const height = width * ratio;
-        const centerX = head.x * canvas.width;
-        const centerY = head.y * canvas.height;
-
-        ctx.save();
-        ctx.globalAlpha = head.opacity;
-        ctx.translate(centerX, centerY);
-        ctx.rotate(head.rot * Math.PI / 180);
-        ctx.scale(head.flip, 1);
-        ctx.drawImage(headImg, -width / 2, -height / 2, width, height);
-        ctx.restore();
-
-        head._width = width;
-        head._height = height;
-        head._centerX = centerX;
-        head._centerY = centerY;
-      }
-
-      downloadBtn.disabled = !(bgImg && headImg);
-    }
-
-    bgInput.addEventListener('change', async (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      try {
-        bgImg = await loadImage(file);
-        fitCanvasToBackground();
-        bgLabel.textContent = file.name;
-        bgUpload.classList.add('has-image');
-        render();
-      } catch (error) {
-        alert(error.message);
-      }
-    });
-
-    headInput.addEventListener('change', async (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      try {
-        headImg = await loadImage(file);
-        headLabel.textContent = file.name;
-        headUpload.classList.add('has-image');
-        resetPosition();
-        render();
-      } catch (error) {
-        alert(error.message);
-      }
-    });
-
-    function resetPosition() {
-      head.x = 0.5;
-      head.y = 0.45;
-      head.scale = 1;
-      head.rot = 0;
-      head.flip = 1;
-      head.opacity = 1;
-      scaleRange.value = '100';
-      rotRange.value = '0';
-      opRange.value = '100';
-    }
-
-    scaleRange.addEventListener('input', () => {
-      head.scale = Number(scaleRange.value) / 100;
-      render();
-    });
-
-    rotRange.addEventListener('input', () => {
-      head.rot = Number(rotRange.value);
-      render();
-    });
-
-    opRange.addEventListener('input', () => {
-      head.opacity = Number(opRange.value) / 100;
-      render();
-    });
-
-    flipBtn.addEventListener('click', () => {
-      head.flip *= -1;
-      render();
-    });
-
-    resetBtn.addEventListener('click', () => {
-      resetPosition();
-      render();
-    });
-
-    function toCanvasPoint(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        x: (clientX - rect.left) * canvas.width / rect.width,
-        y: (clientY - rect.top) * canvas.height / rect.height
+async function addFiles(fileList){
+  const files = Array.from(fileList);
+  for (const file of files){
+    try{
+      const {img, dataURL} = await loadImageFromFile(file);
+      if (layers.length === 0) fitCanvasToFirstImage(img);
+      const idx = layers.length;
+      const layer = {
+        id: nextId++, img, dataURL,
+        x: Math.min(0.8, 0.5 + idx*0.04),
+        y: Math.min(0.8, 0.45 + idx*0.04),
+        scale: 1, rot: 0, flip: 1, opacity: 1,
+        name: file.name
       };
-    }
+      layers.push(layer);
+      selectedId = layer.id;
+    } catch(e){ alert(e.message); }
+  }
+  renderLayersList();
+  syncControlsFromSelected();
+  render();
+}
 
-    canvas.addEventListener('pointerdown', (event) => {
-      if (!headImg) return;
+addInput.addEventListener('change', (e)=>{ addFiles(e.target.files); addInput.value=''; });
 
-      const point = toCanvasPoint(event.clientX, event.clientY);
-      const radius = Math.max(head._width || 0, head._height || 0) * 0.6;
-      const dx = point.x - head._centerX;
-      const dy = point.y - head._centerY;
+function getSelected(){ return layers.find(l=>l.id===selectedId) || null; }
 
-      if (Math.sqrt(dx * dx + dy * dy) <= radius) {
-        dragging = true;
-        dragOffset.x = dx;
-        dragOffset.y = dy;
-        canvas.setPointerCapture(event.pointerId);
-      }
+function renderLayersList(){
+  layersList.innerHTML = '';
+  if (layers.length === 0){ layersList.appendChild(emptyHint); return; }
+  layers.forEach(layer=>{
+    const div = document.createElement('div');
+    div.className = 'layer-thumb' + (layer.id===selectedId ? ' selected':'');
+    const img = document.createElement('img');
+    img.src = layer.dataURL;
+    img.alt = layer.name;
+    div.appendChild(img);
+    div.addEventListener('click', ()=>{
+      selectedId = layer.id;
+      renderLayersList(); syncControlsFromSelected(); render();
     });
+    layersList.appendChild(div);
+  });
+}
 
-    canvas.addEventListener('pointermove', (event) => {
-      if (!dragging) return;
+function syncControlsFromSelected(){
+  const l = getSelected();
+  const has = !!l;
+  [scaleRange, rotRange, opRange, flipBtn, frontBtn, deleteBtn].forEach(el=>el.disabled = !has);
+  if (!has) return;
+  scaleRange.value = Math.round(l.scale*100);
+  rotRange.value = Math.round(l.rot);
+  opRange.value = Math.round(l.opacity*100);
+}
 
-      const point = toCanvasPoint(event.clientX, event.clientY);
-      head.x = Math.max(0, Math.min(1, (point.x - dragOffset.x) / canvas.width));
-      head.y = Math.max(0, Math.min(1, (point.y - dragOffset.y) / canvas.height));
-      render();
-    });
+function clampLayer(l){
+  l.scale = Math.max(0.05, Math.min(6, l.scale));
+  l.opacity = Math.max(0.1, Math.min(1, l.opacity));
+  l.x = Math.max(-0.2, Math.min(1.2, l.x));
+  l.y = Math.max(-0.2, Math.min(1.2, l.y));
+}
 
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((eventName) => {
-      canvas.addEventListener(eventName, () => {
-        dragging = false;
-      });
-    });
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if (layers.length===0){
+    ctx.fillStyle = '#ececf1';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#6b6975';
+    ctx.font = '20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Thêm ảnh để bắt đầu', canvas.width/2, canvas.height/2);
+    downloadBtn.disabled = true;
+    return;
+  }
+  layers.forEach(l=>{
+    const baseW = canvas.width*0.32;
+    const ratio = l.img.naturalHeight/l.img.naturalWidth;
+    const w = baseW*l.scale, h = w*ratio;
+    const cx = l.x*canvas.width, cy = l.y*canvas.height;
+    ctx.save();
+    ctx.globalAlpha = l.opacity;
+    ctx.translate(cx,cy);
+    ctx.rotate(l.rot*Math.PI/180);
+    ctx.scale(l.flip,1);
+    ctx.drawImage(l.img, -w/2,-h/2, w,h);
+    ctx.restore();
+    l._w=w; l._h=h; l._cx=cx; l._cy=cy;
+  });
 
-    downloadBtn.addEventListener('click', () => {
-      const link = document.createElement('a');
-      link.download = 'ghep-anh.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    });
+  const sel = getSelected();
+  if (sel){
+    ctx.save();
+    ctx.translate(sel._cx, sel._cy);
+    ctx.rotate(sel.rot*Math.PI/180);
+    ctx.scale(sel.flip,1);
+    ctx.strokeStyle = '#3a5fd9';
+    ctx.setLineDash([6,4]);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-sel._w/2, -sel._h/2, sel._w, sel._h);
+    ctx.restore();
+  }
+  downloadBtn.disabled = false;
+}
 
+function toCanvasPoint(clientX, clientY){
+  const rect = canvas.getBoundingClientRect();
+  return {x:(clientX-rect.left)*canvas.width/rect.width, y:(clientY-rect.top)*canvas.height/rect.height};
+}
+
+function hitTest(point){
+  for (let i = layers.length-1; i>=0; i--){
+    const l = layers[i];
+    const r = Math.max(l._w||0, l._h||0)*0.6;
+    const dx = point.x - l._cx, dy = point.y - l._cy;
+    if (Math.sqrt(dx*dx+dy*dy) <= r) return l;
+  }
+  return null;
+}
+
+canvas.addEventListener('pointerdown', (e)=>{
+  const point = toCanvasPoint(e.clientX, e.clientY);
+  const hit = hitTest(point);
+  if (hit){
+    selectedId = hit.id;
+    dragging = true;
+    dragOffset.x = point.x - hit._cx;
+    dragOffset.y = point.y - hit._cy;
+    canvas.setPointerCapture(e.pointerId);
+    renderLayersList(); syncControlsFromSelected(); render();
+  }
+});
+
+canvas.addEventListener('pointermove', (e)=>{
+  if (!dragging) return;
+  const sel = getSelected();
+  if (!sel) return;
+  const point = toCanvasPoint(e.clientX, e.clientY);
+  sel.x = (point.x - dragOffset.x)/canvas.width;
+  sel.y = (point.y - dragOffset.y)/canvas.height;
+  clampLayer(sel);
+  render();
+});
+
+['pointerup','pointercancel'].forEach(ev=>canvas.addEventListener(ev, ()=>{dragging=false;}));
+
+scaleRange.addEventListener('input', ()=>{ const l=getSelected(); if(!l)return; l.scale=scaleRange.value/100; clampLayer(l); render(); });
+rotRange.addEventListener('input', ()=>{ const l=getSelected(); if(!l)return; l.rot=Number(rotRange.value); render(); });
+opRange.addEventListener('input', ()=>{ const l=getSelected(); if(!l)return; l.opacity=opRange.value/100; clampLayer(l); render(); });
+flipBtn.addEventListener('click', ()=>{ const l=getSelected(); if(!l)return; l.flip*=-1; render(); });
+
+function bringSelectedToFront(){
+  const l=getSelected(); if(!l)return;
+  layers = layers.filter(x=>x.id!==l.id);
+  layers.push(l);
+  renderLayersList(); render();
+}
+function deleteSelected(){
+  const l=getSelected(); if(!l)return;
+  layers = layers.filter(x=>x.id!==l.id);
+  selectedId = layers.length ? layers[layers.length-1].id : null;
+  renderLayersList(); syncControlsFromSelected(); render();
+}
+frontBtn.addEventListener('click', bringSelectedToFront);
+deleteBtn.addEventListener('click', deleteSelected);
+
+downloadBtn.addEventListener('click', ()=>{
+  const link=document.createElement('a');
+  link.download='ghep-anh.png';
+  link.href=canvas.toDataURL('image/png');
+  link.click();
+});
+
+function feedback(msg){ cmdFeedback.textContent = msg; }
+
+function applyCommand(){
+  const raw = cmdInput.value.trim();
+  if (!raw) return;
+  const l = getSelected();
+  if (!l){ feedback('Chọn một ảnh trong danh sách trước đã.'); return; }
+  const t = raw.toLowerCase();
+  const numMatch = t.match(/(\d+)/);
+  const num = numMatch ? parseInt(numMatch[1],10) : null;
+  let handled = true;
+
+  if (t.includes('to hơn') || t.includes('phóng to') || t.includes('lớn hơn')) l.scale *= num ? 1+num/100 : 1.2;
+  else if (t.includes('nhỏ hơn') || t.includes('thu nhỏ') || t.includes('bé hơn')) l.scale *= num ? 1-Math.min(num,90)/100 : 0.8;
+  else if (t.includes('xoay phải') || t.includes('chiều kim')) l.rot += num || 15;
+  else if (t.includes('xoay trái') || t.includes('ngược chiều')) l.rot -= num || 15;
+  else if (t.includes('xoay') && num!==null) l.rot += num;
+  else if (t.includes('lật')) l.flip *= -1;
+  else if (t.includes('mờ hơn') || t.includes('trong suốt hơn')) l.opacity -= 0.15;
+  else if (t.includes('rõ hơn') || t.includes('đậm hơn') || t.includes('nét hơn')) l.opacity += 0.15;
+  else if (t.includes('lên trên cùng') || t.includes('đưa ra trước')) { bringSelectedToFront(); }
+  else if (t.includes('lên trên') || t.includes('đưa lên')) l.y -= 0.06;
+  else if (t.includes('xuống')) l.y += 0.06;
+  else if (t.includes('sang trái') || t.includes('qua trái')) l.x -= 0.06;
+  else if (t.includes('sang phải') || t.includes('qua phải')) l.x += 0.06;
+  else if (t.includes('giữa') || t.includes('căn giữa')) { l.x = 0.5; l.y = 0.5; }
+  else if (t.includes('xóa') || t.includes('xoá')) { deleteSelected(); feedback('Đã xóa ảnh.'); cmdInput.value=''; return; }
+  else handled = false;
+
+  if (handled){
+    clampLayer(l);
+    syncControlsFromSelected();
     render();
-  </script>
+    feedback('Đã áp dụng: "' + raw + '"');
+  } else {
+    feedback('Chưa hiểu lệnh này — thử: "phóng to", "xoay phải 30 độ", "lật", "sang trái", "mờ hơn", "căn giữa", "xóa"...');
+  }
+  cmdInput.value = '';
+}
+
+cmdBtn.addEventListener('click', applyCommand);
+cmdInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') applyCommand(); });
+
+render();
+</script>
 </body>
 </html>
