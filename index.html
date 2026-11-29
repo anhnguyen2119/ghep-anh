@@ -6,6 +6,226 @@
 <title>Ghép Ảnh</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext x='0' y='14' font-size='14'%3E%F0%9F%A7%A9%3C/text%3E%3C/svg%3E">
 <style>
+
+  :root{
+    --bg:#F4F4F7; --panel:#FFFFFF; --panel2:#ECECF1; --text:#17161B; --muted:#6B6975;
+    --accent:#3A5FD9; --accent-text:#FFFFFF; --border:rgba(0,0,0,.12); color-scheme:light;
+  }
+ (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#19181E; --panel:#232229; --panel2:#2C2B33; --text:#EDEDF2; --muted:#9A98A6;
+      --accent:#6E93FF; --accent-text:#10131F; --border:rgba(255,255,255,.12); color-scheme:dark;
+    }
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:flex;justify-content:center;}
+  .app{width:100%;max-width:1180px;padding:28px 20px 48px;display:flex;flex-direction:column;gap:20px;}
+  h1{font-size:1.45rem;font-weight:650;margin:0;}
+  p.sub{margin:4px 0 0;color:var(--muted);font-size:.95rem;}
+  .layout{display:flex;gap:20px;align-items:flex-start;}
+  @media (max-width:820px){.layout{flex-direction:column-reverse;}}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:18px;flex:0 0 320px;}
+  @media (max-width:820px){.panel{flex:1 1 auto;width:100%;}}
+  .field{display:flex;flex-direction:column;gap:8px;}
+  .field label{font-size:.85rem;font-weight:600;}
+  .field .hint{font-size:.78rem;color:var(--muted);font-weight:400;}
+  .upload{border:1.5px dashed var(--border);border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;background:var(--panel2);font-size:.88rem;}
+  .upload input{display:none;}
+  .upload .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none;}
+  .upload.has-image .dot{background:#38C172;}
+  input[type="range"]{width:100%;accent-color:var(--accent);}
+  textarea,input[type="password"],select{font:inherit;width:100%;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--text);resize:vertical;}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;}
+  button{font:inherit;border:1px solid var(--border);border-radius:9px;padding:10px 14px;cursor:pointer;font-size:.88rem;font-weight:600;background:var(--panel2);color:var(--text);}
+  button.primary{background:var(--accent);color:var(--accent-text);border-color:transparent;flex:1 1 auto;}
+  button.active{outline:2px solid var(--accent);outline-offset:2px;}
+  button:disabled{opacity:.45;cursor:not-allowed;}
+  .stage{flex:1 1 auto;background:var(--panel);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;min-height:320px;}
+  canvas{max-width:100%;max-height:70vh;width:100%;height:auto;border-radius:8px;touch-action:none;background:repeating-conic-gradient(var(--panel2) 0% 25%,transparent 0% 50%) 50%/20px 20px;}
+  hr{width:100%;border:none;border-top:1px solid var(--border);margin:0;}
+  .status{font-size:.85rem;color:var(--muted);min-height:1.2em;text-align:center;}
+  footer{color:var(--muted);font-size:.78rem;text-align:center;}
+  details summary{cursor:pointer;font-size:.85rem;font-weight:600;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="app">
+  <div>
+    <h1>Ghép ảnh + AI sửa ảnh</h1>
+    <p class="sub">Ghép ảnh như cũ, hoặc khoanh vùng cần sửa rồi gõ câu lệnh để AI chỉnh sửa.</p>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <details open>
+        <summary>⚙️ Cấu hình AI</summary>
+        <div class="field" style="margin-top:10px;">
+          <label>Nhà cung cấp</label>
+          <select id="provider">
+            <option value="gemini">Google Gemini (Nano Banana)</option>
+            <option value="openai">OpenAI (gpt-image-1)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>API Key</label>
+          <input type="password" id="apiKey" placeholder="Dán key vào đây (chỉ lưu tạm)">
+        </div>
+      </details>
+
+      <hr>
+
+      <div class="field">
+        <label>Ảnh nền</label>
+        <label class="upload" id="bgUpload"><span class="dot"></span><span id="bgLabel">Chọn ảnh nền</span><input type="file" accept="image/*" id="bgInput"></label>
+      </div>
+
+      <div class="field">
+        <label>Ảnh đầu để ghép</label>
+        <label class="upload" id="headUpload"><span class="dot"></span><span id="headLabel">Chọn ảnh đầu</span><input type="file" accept="image/*" id="headInput"></label>
+        <span class="hint">Kéo trực tiếp trên canvas để di chuyển.</span>
+      </div>
+
+      <div class="field">
+        <label>Kích cỡ</label><input type="range" id="scaleRange" min="10" max="300" value="100">
+      </div>
+      <div class="field">
+        <label>Góc xoay</label><input type="range" id="rotRange" min="-180" max="180" value="0">
+      </div>
+
+      <div class="btns">
+        <button id="flipBtn">Lật ảnh đầu</button>
+        <button id="resetBtn">Đặt lại vị trí</button>
+      </div>
+
+      <hr>
+
+      <div class="field">
+        <label>🤖 Chế độ AI</label>
+        <div class="btns">
+          <button id="modeMove" class="active">Di chuyển ảnh đầu</button>
+          <button id="modeBrush">Vẽ vùng cần sửa</button>
+        </div>
+        <span class="hint">Ở chế độ vẽ, phần bạn tô đỏ sẽ được AI chỉnh sửa theo câu lệnh.</span>
+      </div>
+
+      <div class="field">
+        <label>Cỡ cọ</label><input type="range" id="brushSize" min="10" max="120" value="40">
+      </div>
+
+      <div class="field">
+        <label>Câu lệnh sửa ảnh</label>
+        <textarea id="prompt" rows="3" placeholder='VD: "Xóa người trong vùng đỏ", "Thay nền thành hoàng hôn beach", "Thêm kính mát cho nhân vật"'></textarea>
+      </div>
+
+      <div class="btns">
+        <button id="clearMask">Xóa lớp vẽ</button>
+        <button id="undoAI">Hoàn tác ảnh AI</button>
+      </div>
+      <div class="btns">
+        <button class="primary" id="aiBtn" disabled>✨ AI sửa ảnh</button>
+      </div>
+      <div class="btns">
+        <button class="primary" id="downloadBtn" disabled>Tải ảnh xuống</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <canvas id="canvas" width="800" height="800"></canvas>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <footer>Xử lý ghép ảnh diễn ra hoàn toàn trên máy bạn. Khi bấm "AI sửa ảnh", ảnh mới được gửi tới OpenAI/Gemini.</footer>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+const statusEl = $('status');
+
+let bgImg=null, headImg=null, baseImg=null;   // baseImg = ảnh gốc trước khi AI sửa (để hoàn tác)
+const head = { x:.5, y:.45, scale:1, rot:0, flip:1 };
+let dragging=false, dragOffset={x:0,y:0};
+let mode='move';                               // 'move' | 'brush'
+const mask = document.createElement('canvas'); // lớp mặt nạ vùng cần sửa
+const mctx = mask.getContext('2d');
+let painting=false, lastPt=null;
+
+function loadImage(file){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});}
+function fitCanvasToBg(){const max=1400;let w=bgImg.naturalWidth,h=bgImg.naturalHeight;if(Math.max(w,h)>max){const r=max/Math.max(w,h);w=Math.round(w*r);h=Math.round(h*r);}canvas.width=w;canvas.height=h;mask.width=w;mask.height=h;}
+
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!bgImg){
+    ctx.fillStyle='#ECECF1';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#6B6975';ctx.font='20px sans-serif';ctx.textAlign='center';
+    ctx.fillText('Chọn ảnh nền để bắt đầu',canvas.width/2,canvas.height/2);
+  } else ctx.drawImage(bgImg,0,0,canvas.width,canvas.height);
+
+  if(headImg){
+    const w=canvas.width*0.32*head.scale, h=w*(headImg.naturalHeight/headImg.naturalWidth);
+    ctx.save();ctx.translate(head.x*canvas.width,head.y*canvas.height);
+    ctx.rotate(head.rot*Math.PI/180);ctx.scale(head.flip,1);
+    ctx.drawImage(headImg,-w/2,-h/2,w,h);ctx.restore();
+    head._w=w;head._h=h;head._cx=head.x*canvas.width;head._cy=head.y*canvas.height;
+  }
+  // Vẽ overlay mặt nạ màu đỏ bán trong
+  ctx.save();ctx.globalAlpha=.45;
+  ctx.drawImage(mask,0,0);ctx.restore();
+  updateButtons();
+}
+function updateButtons(){
+  $('downloadBtn').disabled=!bgImg;
+  $('aiBtn').disabled=!bgImg||!$('apiKey').value.trim()||!$('prompt').value.trim();
+}
+
+/* ---------- Ghép ảnh (giữ nguyên logic cũ) ---------- */
+$('bgInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;bgImg=await loadImage(f);fitCanvasToBg();$('bgLabel').textContent=f.name;$('bgUpload').classList.add('has-image');render();});
+$('headInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;headImg=await loadImage(f);$('headLabel').textContent=f.name;$('headUpload').classList.add('has-image');Object.assign(head,{x:.5,y:.45,scale:1,rot:0,flip:1});$('scaleRange').value=100;$('rotRange').value=0;render();});
+$('scaleRange').addEventListener('input',e=>{head.scale=e.target.value/100;render();});
+$('rotRange').addEventListener('input',e=>{head.rot=+e.target.value;render();});
+$('flipBtn').addEventListener('click',()=>{head.flip*=-1;render();});
+$('resetBtn').addEventListener('click',()=>{head.x=.5;head.y=.45;render();});
+$('apiKey').addEventListener('input',updateButtons);
+$('prompt').addEventListener('input',updateButtons);
+
+function toPt(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
+
+/* ---------- Chuột: kéo vs vẽ mask ---------- */
+canvas.addEventListener('pointerdown',e=>{
+  if(!bgImg)return;
+  const p=toPt(e);
+  if(mode==='brush'){painting=true;lastPt=p;mctx.strokeStyle='#FF3B30';mctx.lineWidth=+$('brushSize').value;mctx.lineCap=mctx.lineJoin='round';mctx.beginPath();mctx.moveTo(p.x,p.y);mctx.lineTo(p.x+.1,p.y);mctx.stroke();canvas.setPointerCapture(e.pointerId);render();return;}
+  if(!headImg)return;
+  const r=Math.max(head._w||0,head._h||0)*.6,dx=p.x-head._cx,dy=p.y-head._cy;
+  if(Math.hypot(dx,dy)<=r){dragging=true;dragOffset={x:dx,y:dy};canvas.setPointerCapture(e.pointerId);}
+});
+canvas.addEventListener('pointermove',e=>{
+  const p=toPt(e);
+  if(painting){mctx.beginPath();mctx.moveTo(lastPt.x,lastPt.y);mctx.lineTo(p.x,p.y);mctx.stroke();lastPt=p;render();return;}
+  if(!dragging)return;
+  head.x=(p.x-dragOffset.x)/canvas.width;head.y=(p.y-dragOffset.y)/canvas.height;render();
+});
+['pointerup','pointercancel'].forEach(ev=>canvas.addEventListener(ev,()=>{dragging=false;painting=false;}));
+
+$('modeMove').addEventListener('click',()=>{mode='move';$('modeMove').classList.add('active');$('modeBrush').classList.remove('active');canvas.style.cursor='grab';});
+$('modeBrush').addEventListener('click',()=>{mode='brush';$('modeBrush').classList.add('active');$('modeMove').classList.remove('active');canvas.style.cursor='crosshair';});
+$('clearMask').addEventListener('click',()=>{mctx.clearRect(0,0,mask.width,mask.height);render();});
+
+/* ---------- Xuất ảnh phẳng (không kèm overlay đỏ) ---------- */
+function flatten(){
+  const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;
+  const x=c.getContext('2d');
+  x.drawImage(bgImg,0,0,c.width,c.height);
+  if(headImg){const w=c.width*.32*head.scale,h=w*(headImg.naturalHeight/headImg.naturalWidth);
+    x.save();x.translate(head.x*c.width,head.y*c.height);x.rotate(head.rot*Math.PI/180);x.scale(head.flip,1);x.drawImage(headImg,-w/2,-h/2,w,h);x.restore();}
+  return c;
+}
+function dataURL(imgLike){const c=document.createElement('canvas');c.width=imgLike.width;c.height=imgLike.height;c.getContext('2d').drawImage(imgLike,0,0);return c.toDataURL('image/png').split(',')[1];}
+
+/* ---------- Gọi AI ---------- */
+async function callGemini(key
   :root{
     --bg:#F4F4F7; --panel:#FFFFFF; --panel2:#ECECF1; --text:#17161B; --muted:#6B6975;
     --accent:#3A5FD9; --accent-text:#FFFFFF; --border:rgba(0,0,0,.12);
@@ -172,12 +392,20 @@ function loadImage(file){
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
-    img.onload = () => resolve(img);
-    img.onerror = reject;
+
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Không thể tải ảnh'));
+    };
+
     img.src = url;
   });
 }
-
 function fitCanvasToBg(){
   const maxSide = 1400;
   let w = bgImg.naturalWidth, h = bgImg.naturalHeight;
@@ -249,7 +477,16 @@ rotRange.addEventListener('input', () => { head.rot = Number(rotRange.value); re
 opRange.addEventListener('input', () => { head.opacity = opRange.value/100; render(); });
 flipBtn.addEventListener('click', () => { head.flip *= -1; render(); });
 resetBtn.addEventListener('click', () => {
-  head.x = 0.5; head.y = 0.45;
+  head.x = 0.5;
+  head.y = 0.45;
+  head.scale = 1;
+  head.rot = 0;
+  head.opacity = 1;
+  head.flip = 1;
+
+  scaleRange.value = 100;
+  rotRange.value = 0;
+  opRange.value = 100;
   render();
 });
 
@@ -275,8 +512,8 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!dragging) return;
   const p = toCanvasPoint(e.clientX, e.clientY);
-  head.x = (p.x - dragOffset.x) / canvas.width;
-  head.y = (p.y - dragOffset.y) / canvas.height;
+head.x = Math.max(0, Math.min(1, (p.x - dragOffset.x) / canvas.width));
+head.y = Math.max(0, Math.min(1, (p.y - dragOffset.y) / canvas.height));
   render();
 });
 
